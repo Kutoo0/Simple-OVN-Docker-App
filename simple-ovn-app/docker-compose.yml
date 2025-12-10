@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  # Web Interface for OVN Simulator
+  ovn-web:
+    build: .
+    container_name: ovn-web-interface
+    ports:
+      - "8080:5000"  # Map Windows port 8080 to container port 5000
+    volumes:
+      - ./app.py:/app.py  # Mount our Python file
+    command: python app.py
+    networks:
+      - ovn-net
+
+  # Database for storing network info
+  ovn-db:
+    image: postgres:15-alpine
+    container_name: ovn-database
+    environment:
+      POSTGRES_USER: ovnuser
+      POSTGRES_PASSWORD: ovnpass
+      POSTGRES_DB: ovndb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - ovn-net
+
+  # Test container 1
+  client1:
+    image: alpine:latest
+    container_name: client1
+    command: sh -c "apk add curl && tail -f /dev/null"
+    networks:
+      - ovn-net
+
+  # Test container 2
+  client2:
+    image: alpine:latest
+    container_name: client2
+    command: tail -f /dev/null
+    networks:
+      - ovn-net
+
+networks:
+  ovn-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
